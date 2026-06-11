@@ -2,15 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bart/src/model/model.dart';
 import 'package:flutter_bart/src/widget/animated_bar.dart';
 
-class FlutterBarChart extends StatelessWidget {
+class Bart extends StatelessWidget {
   final List<Model> data;
 
   final double chartHeight;
 
-  const FlutterBarChart({
+  final bool showTooltip;
+
+  final bool highlightMax;
+
+  final bool highlightMin;
+
+  final double barWidth;
+
+  final Gradient? gradient;
+
+  const Bart({
     super.key,
     required this.data,
     this.chartHeight = 250,
+    this.showTooltip = true,
+    this.highlightMax = true,
+    this.highlightMin = true,
+    this.barWidth = 30,
+    this.gradient,
   });
 
   @override
@@ -21,6 +36,8 @@ class FlutterBarChart extends StatelessWidget {
 
     final maxValue = data.map((e) => e.value).reduce((a, b) => a > b ? a : b);
 
+    final minValue = data.map((e) => e.value).reduce((a, b) => a < b ? a : b);
+
     return SizedBox(
       height: chartHeight,
 
@@ -30,22 +47,51 @@ class FlutterBarChart extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
 
         children: data.map((item) {
-          final barHeight = (item.value / maxValue) * (chartHeight - 50);
+          final barHeight = (item.value / maxValue) * (chartHeight - 60);
+
+          Color barColor = item.color ?? Colors.blue;
+
+          if (highlightMax && item.value == maxValue) {
+            barColor = Colors.green;
+          }
+
+          if (highlightMin && item.value == minValue) {
+            barColor = Colors.red;
+          }
+
+          Widget bar = AnimatedBar(
+            height: barHeight,
+            width: barWidth,
+            color: barColor,
+            gradient: item.gradient,
+          );
+
+          if (showTooltip) {
+            bar = Tooltip(
+              message: item.tooltip ?? item.value.toString(),
+              child: bar,
+            );
+          }
 
           return Column(
             mainAxisAlignment: MainAxisAlignment.end,
 
             children: [
-              Text(item.value.toString(), style: const TextStyle(fontSize: 12)),
+              Text(
+                item.formattedValue ?? item.value.toString(),
 
-              const SizedBox(height: 8),
+                style: const TextStyle(fontSize: 14),
+              ),
 
-              AnimatedBar(height: barHeight, color: item.color ?? Colors.blue),
+              const SizedBox(height: 10),
 
-              const SizedBox(height: 8),
+              bar,
+
+              const SizedBox(height: 10),
 
               Text(
                 item.label,
+
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ],
